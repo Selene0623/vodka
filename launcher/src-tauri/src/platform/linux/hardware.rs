@@ -410,11 +410,11 @@ fn probe() -> (Hardware, usize) {
         os: std::env::consts::OS.to_owned(),
     };
     let root = Path::new("/");
-    let mut count = describe(&mut hardware, root, "");
     // With several DRM cards `vendor_id` is only filled after one is singled
     // out, so an NVIDIA card next to another vendor is only known from the
     // loaded driver.
-    if hardware.vendor_id == Some(0x10de) || Path::new("/proc/driver/nvidia/version").exists() {
+    let mut nvidia = String::new();
+    if Path::new("/proc/driver/nvidia/version").exists() {
         let mut cmd = std::process::Command::new("/usr/bin/nvidia-smi");
         cmd.args([
             "--query-gpu=pci.bus_id,name,memory.total",
@@ -433,10 +433,11 @@ fn probe() -> (Hardware, usize) {
             if let Ok(out) = child.wait_with_output()
                 && out.status.success()
             {
-                count = describe(&mut hardware, root, &String::from_utf8_lossy(&out.stdout));
+                nvidia = String::from_utf8_lossy(&out.stdout).into_owned();
             }
         }
     }
+    let count = describe(&mut hardware, root, &nvidia);
     if let Ok(kernel) = fs::read_to_string("/proc/sys/kernel/osrelease") {
         hardware
             .os
